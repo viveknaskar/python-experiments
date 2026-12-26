@@ -21,3 +21,6 @@ out/
 .mvn/
 mvnw.cmd
 mvnw
+# Images made by the resizing scripts
+resizing-images/NewPotrait.jpg
+resizing-images/batch_resized_*
