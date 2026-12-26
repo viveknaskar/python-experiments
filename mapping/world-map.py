@@ -1,7 +1,15 @@
+# Draws a world map of US volcanoes, population and Indian cities
+#
+# python world-map.py      (saves WorldMap.html next to this script)
+
+from pathlib import Path
+
 import folium
 import pandas
 
-data = pandas.read_csv("volcanoes.txt")
+HERE = Path(__file__).parent
+
+data = pandas.read_csv(HERE / "volcanoes.txt")
 
 lat = list(data["LAT"])
 lon = list(data["LON"])
@@ -17,7 +25,7 @@ def color_producer(elevation):
     else:
         return "red"  #if the volcano is more than 3000m, it should be marked as red
 
-map = folium.Map(location=[38.58, -99.09], zoom_start=5, tiles="Stamen Terrain")
+world_map = folium.Map(location=[38.58, -99.09], zoom_start=5, tiles="OpenStreetMap")
 
 fgv = folium.FeatureGroup(name="Volcanoes of USA")
 
@@ -25,7 +33,7 @@ for lt, ln, el in zip(lat, lon, ele):
     fgv.add_child(
         folium.Marker(
             location=[lt, ln],
-            popup=str(el) + "m",
+            popup=f"{el:.0f} m",
             icon=folium.Icon(color=color_producer(el)),
         )
     )
@@ -34,7 +42,7 @@ fgp = folium.FeatureGroup(name="Population of the World")
 
 fgp.add_child(
     folium.GeoJson(
-        data=open("world.json", "r", encoding="utf-8-sig").read(),
+        data=(HERE / "world.json").read_text(encoding="utf-8-sig"),
         style_function=lambda x: {
             "fillColor": "green"
             if x["properties"]["POP2005"] < 10000000
@@ -62,11 +70,13 @@ for coordinates, cities in zip(coordinates_list, cities_list):
         )
     )
 
-map.add_child(fgv)
-map.add_child(fgp)
-map.add_child(fgc)
+world_map.add_child(fgv)
+world_map.add_child(fgp)
+world_map.add_child(fgc)
 
 #Layer Control enables you to choose different features of the map
-map.add_child(folium.LayerControl())
+world_map.add_child(folium.LayerControl())
 
-map.save("WorldMap.html")
+output = HERE / "WorldMap.html"
+world_map.save(output)
+print(f"Saved {output}")

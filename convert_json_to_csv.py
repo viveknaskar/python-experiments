@@ -1,86 +1,61 @@
+# Flattens nested JSON and saves it as a CSV file
+#
+# python convert_json_to_csv.py                        (converts sample.json)
+# python convert_json_to_csv.py input.json output.csv
+
+import argparse
 import json
+from pathlib import Path
+
 import pandas as pd
 
-def flatten_json(y, parent_key='', sep='_'):
-    """Recursive function to flatten a JSON object."""
-    items = []
-    if isinstance(y, dict):
-        for k, v in y.items():
-            new_key = f"{parent_key}{sep}{k}" if parent_key else k
-            items.extend(flatten_json(v, new_key, sep=sep).items())
-    elif isinstance(y, list):
-        for i, v in enumerate(y):
-            new_key = f"{parent_key}{sep}{i}" if parent_key else str(i)
-            items.extend(flatten_json(v, new_key, sep=sep).items())
+SAMPLE = Path(__file__).parent / "sample.json"
+
+
+def flatten_json(value, parent_key="", sep="_"):
+    """Flatten nested JSON, e.g. {"a": {"b": [1]}} becomes {"a_b_0": 1}."""
+    if isinstance(value, dict):
+        pairs = value.items()
+    elif isinstance(value, list):
+        pairs = enumerate(value)
     else:
-        items.append((parent_key, y))
-    return dict(items)
+        # A plain value with no key of its own goes in a column called "value"
+        return {parent_key or "value": value}
+
+    items = {}
+    for key, child in pairs:
+        new_key = f"{parent_key}{sep}{key}" if parent_key else str(key)
+        items.update(flatten_json(child, new_key, sep))
+    return items
+
 
 def json_to_csv(json_string, output_csv):
-    """Converts a JSON string to a CSV file."""
+    """Convert a JSON string to a CSV file, with one row per top-level item."""
+    data = json.loads(json_string)
+    if not isinstance(data, list):
+        data = [data]
+
+    df = pd.DataFrame([flatten_json(item) for item in data])
+    df.to_csv(output_csv, index=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Convert a JSON file to CSV.")
+    parser.add_argument("input", nargs="?", default=SAMPLE, help="JSON file to read (default: sample.json)")
+    parser.add_argument("output", nargs="?", default="data.csv", help="CSV file to write (default: data.csv)")
+    args = parser.parse_args()
+
     try:
-        data = json.loads(json_string)
-
-        # Check if the JSON data is a list, if not, make it a list
-        if not isinstance(data, list):
-            data = [data]
-
-        # Flatten each JSON object
-        flattened_data = [flatten_json(item) for item in data]
-
-        # Convert JSON to DataFrame
-        df = pd.DataFrame(flattened_data)
-
-        df.to_csv(output_csv, index=False)
-
-        print(f"Conversion completed. The CSV file has been saved as '{output_csv}'.")
+        # utf-8-sig also reads files that start with a byte order mark
+        json_string = Path(args.input).read_text(encoding="utf-8-sig")
+        json_to_csv(json_string, args.output)
     except json.JSONDecodeError as e:
-        print(f"Invalid JSON data: {e}")
-    except Exception as e:
-        print(f"An error occurred: {e}")
+        parser.exit(1, f"{args.input} is not valid JSON: {e}\n")
+    except OSError as e:
+        parser.exit(1, f"{e}\n")
+
+    print(f"Saved {args.output}")
+
 
 if __name__ == "__main__":
-    # Example of reading a JSON string from standard input
-    json_string = '''
-    {
-"problems": [{
-    "Diabetes":[{
-        "medications":[{
-            "medicationsClasses":[{
-                "className":[{
-                    "associatedDrug":[{
-                        "name":"asprin",
-                        "dose":"",
-                        "strength":"500 mg"
-                    }],
-                    "associatedDrug#2":[{
-                        "name":"somethingElse",
-                        "dose":"",
-                        "strength":"500 mg"
-                    }]
-                }],
-                "className2":[{
-                    "associatedDrug":[{
-                        "name":"asprin",
-                        "dose":"",
-                        "strength":"500 mg"
-                    }],
-                    "associatedDrug#2":[{
-                        "name":"somethingElse",
-                        "dose":"",
-                        "strength":"500 mg"
-                    }]
-                }]
-            }]
-        }],
-        "labs":[{
-            "missing_field": "missing_value"
-        }]
-    }],
-    "Asthma":[{}]
-}]}
-    '''
-
-    output_csv = "data.csv"
-
-    json_to_csv(json_string, output_csv)
+    main()

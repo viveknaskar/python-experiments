@@ -22,8 +22,16 @@ out/
 mvnw.cmd
 mvnw
 # Images made by the resizing scripts
-resizing-images/NewPotrait.jpg
+NewPotrait.jpg
 resizing-images/batch_resized_*
 
 # Map made by the mapping script
 mapping/WorldMap.html
+
+# URLs saved by the URL shortener
+url_mapping.json
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
