@@ -24,3 +24,6 @@ mvnw
 # Images made by the resizing scripts
 resizing-images/NewPotrait.jpg
 resizing-images/batch_resized_*
+
+# Map made by the mapping script
+mapping/WorldMap.html

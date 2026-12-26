@@ -8,6 +8,7 @@ Small Python scripts for learning and trying things out.
 | [url_shortener.py](url_shortener.py) | Functions to shorten and expand URLs, stored in a JSON file |
 | [face-detector](face-detector) | Finds faces in a photo with OpenCV |
 | [resizing-images](resizing-images) | Resizes one image, or every image in a folder, with OpenCV |
+| [mapping](mapping) | Draws a world map of US volcanoes, population and Indian cities with folium |
 
 ## Setup
 
@@ -15,7 +16,7 @@ Small Python scripts for learning and trying things out.
 pip install -r requirements.txt
 ```
 
-Run each OpenCV script from inside its own folder, because it loads its images from there:
+Run the scripts in `face-detector`, `resizing-images` and `mapping` from inside their own folders, because they load their files from there:
 
 ```bash
 cd face-detector
